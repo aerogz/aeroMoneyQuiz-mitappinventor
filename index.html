@@ -25,7 +25,6 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -37,7 +36,6 @@
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      touch-action: manipulation;
     }
 
     .container {
@@ -71,12 +69,6 @@
       color: var(--muted-color);
       font-size: 0.98rem;
       line-height: 1.5;
-    }
-
-    button {
-      touch-action: manipulation;
-      user-select: none;
-      -webkit-user-select: none;
     }
 
     .btn {
@@ -241,24 +233,27 @@
 <body>
 
   <div class="container">
+    <!-- Screen 1: Welcome -->
     <div id="screen-welcome" class="screen active">
       <h1>Kuis Literasi Keuangan</h1>
       <p>Uji pengetahuanmu seputar menabung, mengatur anggaran, investasi dasar, dan pengelolaan uang sehari-hari.</p>
-      <button type="button" id="btn-welcome-start" class="btn">Mulai</button>
+      <button class="btn" onclick="goToCountScreen()">Mulai</button>
     </div>
 
+    <!-- Screen 2: How many questions -->
     <div id="screen-count" class="screen">
       <h1>Pilih Jumlah Soal</h1>
       <p>Berapa banyak pertanyaan yang ingin kamu kerjakan?</p>
       <div class="count-grid">
-        <button type="button" class="count-btn selected" data-count="3">3 Soal</button>
-        <button type="button" class="count-btn" data-count="5">5 Soal</button>
-        <button type="button" class="count-btn" data-count="10">10 Soal</button>
-        <button type="button" class="count-btn" data-count="15">15 Soal</button>
+        <button class="count-btn selected" onclick="selectCount(3, this)">3 Soal</button>
+        <button class="count-btn" onclick="selectCount(5, this)">5 Soal</button>
+        <button class="count-btn" onclick="selectCount(10, this)">10 Soal</button>
+        <button class="count-btn" onclick="selectCount(15, this)">15 Soal</button>
       </div>
-      <button type="button" id="btn-start-quiz" class="btn">Mulai Kuis</button>
+      <button class="btn" onclick="startQuiz()">Mulai Kuis</button>
     </div>
 
+    <!-- Screen 3: Quiz -->
     <div id="screen-quiz" class="screen">
       <div id="quiz-loader" class="loader">
         <div class="spinner"></div>
@@ -267,7 +262,7 @@
 
       <div id="quiz-error-wrap" class="error-wrap">
         <div id="quiz-error" class="error-msg"></div>
-        <button type="button" id="btn-retry" class="btn">Coba Lagi</button>
+        <button class="btn" onclick="loadNextQuestion()">Coba Lagi</button>
       </div>
 
       <div id="quiz-content" style="display: none; flex-direction: column; gap: 16px;">
@@ -277,17 +272,18 @@
         </div>
         <div id="question-text" class="question-box"></div>
         <div id="options-container" class="options-list"></div>
-        <button type="button" id="next-btn" class="btn" style="display: none;">Lanjut</button>
+        <button id="next-btn" class="btn" style="display: none;" onclick="nextQuestion()">Lanjut</button>
       </div>
     </div>
 
+    <!-- Screen 4: Result -->
     <div id="screen-result" class="screen">
       <div class="score-card">
         <p>Kuis Selesai!</p>
         <div id="final-score" class="score-number">0 / 0</div>
         <p id="final-message"></p>
       </div>
-      <button type="button" id="btn-reset" class="btn">Main Lagi</button>
+      <button class="btn" onclick="resetQuiz()">Main Lagi</button>
     </div>
   </div>
 
@@ -480,11 +476,10 @@ do not answer anything else except this${avoidText}`;
 
       ['A', 'B', 'C', 'D'].forEach(letter => {
         const btn = document.createElement('button');
-        btn.type = 'button';
         btn.className = 'option-btn';
         btn.dataset.letter = letter;
         btn.textContent = `${letter}. ${parsed.options[letter]}`;
-        btn.addEventListener('click', () => handleAnswer(letter, btn));
+        btn.onclick = () => handleAnswer(letter, btn);
         optionsContainer.appendChild(btn);
       });
     }
@@ -537,21 +532,7 @@ do not answer anything else except this${avoidText}`;
       showScreen('screen-welcome');
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      getApiKey();
-
-      document.getElementById('btn-welcome-start').addEventListener('click', goToCountScreen);
-      document.getElementById('btn-start-quiz').addEventListener('click', startQuiz);
-      document.getElementById('btn-retry').addEventListener('click', loadNextQuestion);
-      document.getElementById('next-btn').addEventListener('click', nextQuestion);
-      document.getElementById('btn-reset').addEventListener('click', resetQuiz);
-
-      document.querySelectorAll('.count-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectCount(Number(btn.dataset.count), btn);
-        });
-      });
-    });
+    getApiKey();
   </script>
 </body>
 </html>
