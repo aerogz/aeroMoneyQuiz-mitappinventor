@@ -358,10 +358,6 @@ do not answer anything else except this${avoidText}`;
           throw new Error(detail);
         }
 
-        if (!response.ok) {
-          throw new Error(`API Error (${response.status})`);
-        }
-
         const data = await response.json();
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         const parsed = parseQuestion(rawText);
