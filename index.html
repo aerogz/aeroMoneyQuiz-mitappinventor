@@ -373,14 +373,7 @@
         ? `\nAvoid repeating these previous questions: ${askedTopics.join(" | ")}`
         : "";
 
-      const prompt = `Make me a simple multiple choice (ABCD) question around the topic "Financial Literacy" for middle/high school in indonesian language with the format
-<Question>
-A. ...
-B. ...
-C. ...
-D. ...
-ANSWER: <A/B/C/D>
-do not answer anything else except this${avoidText}`;
+const prompt = `Buat 1 soal pilihan ganda (A, B, C, D) sederhana tentang Literasi Keuangan untuk siswa SMP/SMA dalam bahasa Indonesia.${avoidText}`;
 
       try {
         const response = await fetch(
@@ -392,10 +385,25 @@ do not answer anything else except this${avoidText}`;
               "x-goog-api-key": apiKey
             },
             body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: "Kamu adalah pembuat soal kuis literasi keuangan SMP/SMA dalam bahasa Indonesia. Selalu ikuti skema JSON yang diminta." }]
+              },
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.9,
-                thinkingConfig: { thinkingBudget: 0 }
+                temperature: 0.5,
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    question: { type: "STRING" },
+                    A: { type: "STRING" },
+                    B: { type: "STRING" },
+                    C: { type: "STRING" },
+                    D: { type: "STRING" },
+                    answer: { type: "STRING", enum: ["A", "B", "C", "D"] }
+                  },
+                  required: ["question", "A", "B", "C", "D", "answer"]
+                }
               }
             })
           }
@@ -408,12 +416,14 @@ do not answer anything else except this${avoidText}`;
           throw new Error(detail);
         }
 
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = parseQuestion(rawText);
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const item = JSON.parse(rawJson);
 
-        if (!parsed) {
-          throw new Error("Format soal tidak sesuai");
-        }
+        const parsed = {
+          question: item.question,
+          options: { A: item.A, B: item.B, C: item.C, D: item.D },
+          answer: item.answer
+        };
 
         askedTopics.push(parsed.question);
         currentCorrectLetter = parsed.answer;
@@ -424,8 +434,6 @@ do not answer anything else except this${avoidText}`;
         errorBox.style.display = 'block';
         errorWrap.style.display = 'flex';
       }
-    }
-
     function parseQuestion(text) {
       const lines = text
         .replace(/\*\*/g, '')
