@@ -233,14 +233,12 @@
 <body>
 
   <div class="container">
-    <!-- Screen 1: Welcome -->
     <div id="screen-welcome" class="screen active">
       <h1>Kuis Literasi Keuangan</h1>
       <p>Uji pengetahuanmu seputar menabung, mengatur anggaran, investasi dasar, dan pengelolaan uang sehari-hari.</p>
       <button class="btn" onclick="goToCountScreen()">Mulai</button>
     </div>
 
-    <!-- Screen 2: How many questions -->
     <div id="screen-count" class="screen">
       <h1>Pilih Jumlah Soal</h1>
       <p>Berapa banyak pertanyaan yang ingin kamu kerjakan?</p>
@@ -253,7 +251,6 @@
       <button class="btn" onclick="startQuiz()">Mulai Kuis</button>
     </div>
 
-    <!-- Screen 3: Quiz -->
     <div id="screen-quiz" class="screen">
       <div id="quiz-loader" class="loader">
         <div class="spinner"></div>
@@ -276,7 +273,6 @@
       </div>
     </div>
 
-    <!-- Screen 4: Result -->
     <div id="screen-result" class="screen">
       <div class="score-card">
         <p>Kuis Selesai!</p>
@@ -373,7 +369,14 @@
         ? `\nAvoid repeating these previous questions: ${askedTopics.join(" | ")}`
         : "";
 
-const prompt = `Buat 1 soal pilihan ganda (A, B, C, D) sederhana tentang Literasi Keuangan untuk siswa SMP/SMA dalam bahasa Indonesia.${avoidText}`;
+      const prompt = `Make me a simple multiple choice (ABCD) question around the topic "Financial Literacy" for middle/high school in indonesian language with the exact format:
+<Question>
+A. ...
+B. ...
+C. ...
+D. ...
+ANSWER: <A/B/C/D>
+Do not write any greeting, markdown, bold text, or explanation.${avoidText}`;
 
       try {
         const response = await fetch(
@@ -385,25 +388,10 @@ const prompt = `Buat 1 soal pilihan ganda (A, B, C, D) sederhana tentang Literas
               "x-goog-api-key": apiKey
             },
             body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: "Kamu adalah pembuat soal kuis literasi keuangan SMP/SMA dalam bahasa Indonesia. Selalu ikuti skema JSON yang diminta." }]
-              },
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.5,
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: "OBJECT",
-                  properties: {
-                    question: { type: "STRING" },
-                    A: { type: "STRING" },
-                    B: { type: "STRING" },
-                    C: { type: "STRING" },
-                    D: { type: "STRING" },
-                    answer: { type: "STRING", enum: ["A", "B", "C", "D"] }
-                  },
-                  required: ["question", "A", "B", "C", "D", "answer"]
-                }
+                temperature: 0.6,
+                maxOutputTokens: 300
               }
             })
           }
@@ -416,14 +404,12 @@ const prompt = `Buat 1 soal pilihan ganda (A, B, C, D) sederhana tentang Literas
           throw new Error(detail);
         }
 
-        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const item = JSON.parse(rawJson);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = parseQuestion(rawText);
 
-        const parsed = {
-          question: item.question,
-          options: { A: item.A, B: item.B, C: item.C, D: item.D },
-          answer: item.answer
-        };
+        if (!parsed) {
+          throw new Error("Format soal tidak sesuai");
+        }
 
         askedTopics.push(parsed.question);
         currentCorrectLetter = parsed.answer;
@@ -434,6 +420,8 @@ const prompt = `Buat 1 soal pilihan ganda (A, B, C, D) sederhana tentang Literas
         errorBox.style.display = 'block';
         errorWrap.style.display = 'flex';
       }
+    }
+
     function parseQuestion(text) {
       const lines = text
         .replace(/\*\*/g, '')
