@@ -292,14 +292,41 @@
   </div>
 
   <script>
-    const API_KEY = "AQ.Ab8RN6IWEJiSw6mHUBM_hHqS8slmZnpbGb1JSj2-xOc2UNQYew";
     const MODEL = "gemini-3.5-flash-lite";
+    let dynamicApiKey = "";
 
     let totalQuestions = 3;
     let currentQuestionIndex = 0;
     let score = 0;
     let askedTopics = [];
     let currentCorrectLetter = "";
+
+    function setApiKey(key) {
+      if (key && typeof key === 'string') {
+        dynamicApiKey = key.trim();
+      }
+    }
+
+    function getApiKey() {
+      if (dynamicApiKey) return dynamicApiKey;
+
+      if (window.AppInventor && typeof window.AppInventor.getWebViewString === 'function') {
+        const wvString = window.AppInventor.getWebViewString();
+        if (wvString && wvString.trim() !== "") {
+          dynamicApiKey = wvString.trim();
+          return dynamicApiKey;
+        }
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlKey = urlParams.get('key');
+      if (urlKey) {
+        dynamicApiKey = urlKey.trim();
+        return dynamicApiKey;
+      }
+
+      return "";
+    }
 
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
@@ -337,6 +364,15 @@
       errorBox.style.display = 'none';
       nextBtn.style.display = 'none';
 
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        loader.style.display = 'none';
+        errorBox.textContent = "API Key tidak ditemukan. Pastikan WebViewString di MIT App Inventor sudah diisi dengan API Key.";
+        errorBox.style.display = 'block';
+        errorWrap.style.display = 'flex';
+        return;
+      }
+
       const avoidText = askedTopics.length > 0
         ? `\nAvoid repeating these previous questions: ${askedTopics.join(" | ")}`
         : "";
@@ -357,7 +393,7 @@ do not answer anything else except this${avoidText}`;
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-goog-api-key": API_KEY
+              "x-goog-api-key": apiKey
             },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
@@ -502,6 +538,8 @@ do not answer anything else except this${avoidText}`;
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      getApiKey();
+
       document.getElementById('btn-welcome-start').addEventListener('click', goToCountScreen);
       document.getElementById('btn-start-quiz').addEventListener('click', startQuiz);
       document.getElementById('btn-retry').addEventListener('click', loadNextQuestion);
